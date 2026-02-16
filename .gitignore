@@ -1,0 +1,31 @@
+# misc
+.DS_Store
+*.pem
+
+# IDE
+.idea/
+.vscode/
+.vs/
+.settings/
+.project
+.classpath
+*.sublime-project
+*.sublime-workspace
+nbproject/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+
+# macOS
+.AppleDouble
+.LSOverride
+Icon
+.Trashes
+._*
+
+data/*
+!data/.gitkeep
+
+documents/**
+!documents/**/
+!documents/**/.gitkeep
