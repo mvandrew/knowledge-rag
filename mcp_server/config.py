@@ -41,6 +41,12 @@ class Config:
         "logscale": "logscale",
         "development": "development",
         "general": "general",
+        "laravel": "laravel",
+        "react": "react",
+        "docker": "docker",
+        "typescript": "typescript",
+        "nextjs": "nextjs",
+        "postgresql": "postgresql",
     })
 
     # Keyword routing rules (deterministic routing before semantic search)
@@ -62,8 +68,32 @@ class Config:
             "writeup", "challenge"
         ],
         "development": [
-            "python", "typescript", "javascript", "api", "fastapi",
-            "django", "react", "nodejs"
+            "python", "javascript", "api", "fastapi",
+            "django", "nodejs", "pip", "venv"
+        ],
+        "laravel": [
+            "laravel", "eloquent", "artisan", "blade", "inertia",
+            "sanctum", "livewire", "filament", "pest", "pint"
+        ],
+        "react": [
+            "react", "jsx", "tsx", "hooks", "usestate", "useeffect",
+            "component", "props", "context", "reducer"
+        ],
+        "docker": [
+            "docker", "dockerfile", "compose", "container", "image",
+            "volume", "network", "healthcheck", "swarm"
+        ],
+        "typescript": [
+            "typescript", "tsconfig", "interface", "type", "generic",
+            "enum", "decorator", "strict", "biome", "vitest"
+        ],
+        "nextjs": [
+            "nextjs", "next.js", "app router", "server component",
+            "server action", "middleware", "rsc", "ssr", "ssg", "isr"
+        ],
+        "postgresql": [
+            "postgresql", "postgres", "mariadb", "mysql", "sql",
+            "migration", "index", "query", "join", "transaction"
         ],
         # Anti-Bot / WAF Bypass (2024-2025)
         "security": [

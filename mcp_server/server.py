@@ -7,10 +7,17 @@ Uses ChromaDB for vector storage and Ollama for embeddings.
 import json
 import asyncio
 import re
+import sys
 from pathlib import Path
 from typing import List, Dict, Optional, Any, Tuple
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+
+def _log(msg: str) -> None:
+    """Log to stderr (stdout reserved for MCP JSON-RPC)"""
+    sys.stderr.write(f"{msg}\n")
+    sys.stderr.flush()
 
 # ChromaDB
 import chromadb
@@ -52,7 +59,7 @@ class OllamaEmbeddings:
             )
             return response["embedding"]
         except Exception as e:
-            print(f"[WARN] Embedding failed for text chunk: {e}")
+            _log(f"[WARN] Embedding failed for text chunk: {e}")
             # Return zero vector on failure (will have low similarity)
             return [0.0] * 768  # nomic-embed-text dimension
 
@@ -86,7 +93,7 @@ class OllamaEmbeddings:
                 try:
                     embeddings[idx] = future.result()
                 except Exception as e:
-                    print(f"[WARN] Embedding task {idx} failed: {e}")
+                    _log(f"[WARN] Embedding task {idx} failed: {e}")
                     embeddings[idx] = [0.0] * 768
 
         return embeddings
@@ -230,9 +237,9 @@ class KnowledgeOrchestrator:
                         all_data["documents"]
                     )
                     self.bm25_index.build_index()
-                    print(f"[INFO] BM25 index built with {len(self.bm25_index)} documents")
+                    _log(f"[INFO] BM25 index built with {len(self.bm25_index)} documents")
         except Exception as e:
-            print(f"[WARN] Failed to build BM25 index: {e}")
+            _log(f"[WARN] Failed to build BM25 index: {e}")
 
         self._bm25_initialized = True
 
@@ -281,7 +288,7 @@ class KnowledgeOrchestrator:
 
             except Exception as e:
                 stats["errors"] += 1
-                print(f"[ERROR] Failed to index {doc.source}: {e}")
+                _log(f"[ERROR] Failed to index {doc.source}: {e}")
 
         # Persist metadata
         self._save_metadata()
@@ -338,9 +345,9 @@ class KnowledgeOrchestrator:
                     # UUID folder pattern: 8-4-4-4-12 hex chars
                     try:
                         shutil.rmtree(item)
-                        print(f"[CLEANUP] Removed orphan folder: {item.name}")
+                        _log(f"[CLEANUP] Removed orphan folder: {item.name}")
                     except Exception as e:
-                        print(f"[WARN] Failed to remove {item.name}: {e}")
+                        _log(f"[WARN] Failed to remove {item.name}: {e}")
 
         # Step 3: Recreate collection
         self.collection = self.chroma_client.get_or_create_collection(
@@ -360,7 +367,7 @@ class KnowledgeOrchestrator:
         # Step 6: Build BM25 index
         self.bm25_index.build_index()
         self._bm25_initialized = True
-        print(f"[INFO] BM25 index rebuilt with {len(self.bm25_index)} documents")
+        _log(f"[INFO] BM25 index rebuilt with {len(self.bm25_index)} documents")
 
         return stats
 
@@ -425,7 +432,7 @@ class KnowledgeOrchestrator:
                         "metadata": results["metadatas"][0][i] if results["metadatas"] else {}
                     }
         except Exception as e:
-            print(f"[WARN] Semantic search failed: {e}")
+            _log(f"[WARN] Semantic search failed: {e}")
 
         # Step 4: BM25 keyword search
         bm25_results = {}
@@ -437,7 +444,7 @@ class KnowledgeOrchestrator:
                     "bm25_score": bm25_score
                 }
         except Exception as e:
-            print(f"[WARN] BM25 search failed: {e}")
+            _log(f"[WARN] BM25 search failed: {e}")
 
         # Step 5: Reciprocal Rank Fusion (RRF)
         # RRF formula: score = sum(1 / (k + rank)) for each method
@@ -578,7 +585,7 @@ class KnowledgeOrchestrator:
                     "chunk_count": len(doc.chunks)
                 }
         except Exception as e:
-            print(f"[ERROR] Failed to read document {filepath}: {e}")
+            _log(f"[ERROR] Failed to read document {filepath}: {e}")
 
         return None
 
@@ -831,20 +838,76 @@ def get_index_stats() -> str:
     }, indent=2)
 
 
+@mcp.tool()
+def save_document(title: str, content: str, category: str = "general") -> str:
+    """
+    Save a document to the knowledge base and index it immediately.
+
+    Args:
+        title: Document title (used as filename)
+        content: Document content in markdown format
+        category: Category subdirectory (e.g. security, development, laravel, react, docker, general)
+
+    Returns:
+        JSON string with save status, filepath, and chunk count
+    """
+    if not title or not title.strip():
+        return json.dumps({"status": "error", "message": "Title cannot be empty"})
+    if not content or not content.strip():
+        return json.dumps({"status": "error", "message": "Content cannot be empty"})
+
+    # Sanitize filename from title
+    filename = re.sub(r'[^\w\s-]', '', title).strip().lower()
+    filename = re.sub(r'[\s]+', '-', filename) + '.md'
+
+    # Create category dir if needed
+    cat_dir = config.documents_dir / category
+    cat_dir.mkdir(parents=True, exist_ok=True)
+    filepath = cat_dir / filename
+
+    # Write file
+    filepath.write_text(content, encoding='utf-8')
+
+    # Parse and index
+    orchestrator = get_orchestrator()
+    doc = orchestrator.parser.parse_file(filepath)
+    if doc:
+        orchestrator._index_document(doc)
+        orchestrator._indexed_docs[doc.id] = {
+            "source": str(doc.source),
+            "category": doc.category,
+            "format": doc.format,
+            "chunks": len(doc.chunks),
+            "keywords": doc.keywords,
+            "indexed_at": datetime.now().isoformat()
+        }
+        orchestrator._save_metadata()
+        orchestrator.bm25_index.build_index()
+
+        _log(f"[INFO] Saved and indexed document: {filepath} ({len(doc.chunks)} chunks)")
+
+        return json.dumps({
+            "status": "success",
+            "filepath": str(filepath),
+            "chunks": len(doc.chunks),
+            "category": doc.category
+        }, indent=2)
+
+    return json.dumps({"status": "error", "message": "Failed to parse document"})
+
+
 # =============================================================================
 # Entry point
 # =============================================================================
 
 def main():
     """Run the MCP server"""
-    import sys
-
     # Auto-index on startup if empty
     orchestrator = get_orchestrator()
     if orchestrator.collection.count() == 0:
-        print("[INFO] No documents indexed. Running initial indexing...")
+        _log("[INFO] No documents indexed. Running initial indexing...")
         stats = orchestrator.index_all()
-        print(f"[INFO] Indexed {stats['indexed']} documents with {stats['chunks_added']} chunks")
+        _log(f"[INFO] Indexed {stats['indexed']} documents with {stats['chunks_added']} chunks")
 
     # Run MCP server
     mcp.run()
