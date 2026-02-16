@@ -60,8 +60,13 @@ Add the server to `~/.claude.json`. Replace `/path/to/knowledge-rag` with the ac
   "mcpServers": {
     "knowledge-rag": {
       "type": "stdio",
-      "command": "bash",
-      "args": ["-c", "cd /path/to/knowledge-rag && ./venv/bin/python -m mcp_server.server"]
+      "command": "/path/to/knowledge-rag/venv/bin/python3",
+      "args": ["-m", "mcp_server.server"],
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONPATH": "/path/to/knowledge-rag",
+        "ANONYMIZED_TELEMETRY": "False"
+      }
     }
   }
 }
@@ -75,11 +80,23 @@ Add the server to `~/.claude.json`. Replace `/path/to/knowledge-rag` with the ac
     "knowledge-rag": {
       "type": "stdio",
       "command": "cmd",
-      "args": ["/c", "cd /d C:\\path\\to\\knowledge-rag && .\\venv\\Scripts\\python.exe -m mcp_server.server"]
+      "args": ["/c", "cd /d C:\\path\\to\\knowledge-rag && .\\venv\\Scripts\\python.exe -m mcp_server.server"],
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "ANONYMIZED_TELEMETRY": "False"
+      }
     }
   }
 }
 ```
+
+**Environment variables:**
+
+| Variable | Purpose |
+|----------|---------|
+| `PYTHONUNBUFFERED` | Disables stdout buffering. Required -- without it, JSON-RPC messages may not flush in time. |
+| `PYTHONPATH` | Module search path. Required on macOS/Linux when using direct venv Python without `cd`. |
+| `ANONYMIZED_TELEMETRY` | Disables ChromaDB telemetry. Optional. |
 
 Restart Claude Code after editing the configuration.
 
