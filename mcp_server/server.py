@@ -679,7 +679,7 @@ def search_knowledge(
     Args:
         query: Search query text
         max_results: Maximum number of results (default: 5, max: 20)
-        category: Optional category filter (security, ctf, logscale, development, general, redteam, blueteam)
+        category: Optional category filter. Use list_categories() to see available categories
         hybrid_alpha: Balance between semantic and keyword search (0.0 = keyword only, 1.0 = semantic only, default: 0.5)
 
     Returns:
@@ -698,15 +698,16 @@ def search_knowledge(
     # Clamp hybrid_alpha to valid range
     hybrid_alpha = max(0.0, min(hybrid_alpha if hybrid_alpha is not None else 0.5, 1.0))
 
-    # Validate category if provided
-    valid_categories = list(config.keyword_routes.keys()) + ["general"]
+    # Validate category against indexed + configured categories
+    orchestrator = get_orchestrator()
+    indexed_categories = set(orchestrator.list_categories().keys())
+    configured_categories = set(config.keyword_routes.keys())
+    valid_categories = sorted(indexed_categories | configured_categories | {"general"})
     if category and category not in valid_categories:
         return json.dumps({
             "status": "error",
             "message": f"Invalid category '{category}'. Valid categories: {', '.join(valid_categories)}"
         })
-
-    orchestrator = get_orchestrator()
     results = orchestrator.query(
         query.strip(),
         max_results=max_results,
@@ -846,7 +847,7 @@ def save_document(title: str, content: str, category: str = "general") -> str:
     Args:
         title: Document title (used as filename)
         content: Document content in markdown format
-        category: Category subdirectory (e.g. security, development, laravel, react, docker, general)
+        category: Category subdirectory. Any valid directory name accepted; new categories are auto-created
 
     Returns:
         JSON string with save status, filepath, and chunk count

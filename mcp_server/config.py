@@ -32,21 +32,12 @@ class Config:
         ".md", ".txt", ".pdf", ".py", ".json"
     ])
 
-    # Category mappings based on path
-    category_mappings: Dict[str, str] = field(default_factory=lambda: {
+    # Category aliases for nested paths (e.g. security/redteam → redteam).
+    # Simple top-level directories are auto-discovered as categories.
+    category_aliases: Dict[str, str] = field(default_factory=lambda: {
         "security/redteam": "redteam",
         "security/blueteam": "blueteam",
         "security/ctf": "ctf",
-        "security": "security",
-        "logscale": "logscale",
-        "development": "development",
-        "general": "general",
-        "laravel": "laravel",
-        "react": "react",
-        "docker": "docker",
-        "typescript": "typescript",
-        "nextjs": "nextjs",
-        "postgresql": "postgresql",
     })
 
     # Keyword routing rules (deterministic routing before semantic search)

@@ -341,21 +341,26 @@ class DocumentParser:
     # =========================================================================
 
     def _detect_category(self, filepath: Path) -> str:
-        """Detect document category based on file path"""
+        """Detect category from path: check aliases first, then use top-level directory name."""
         try:
             rel_path = filepath.relative_to(config.documents_dir)
             path_str = str(rel_path).replace("\\", "/").lower()
         except ValueError:
-            path_str = str(filepath).replace("\\", "/").lower()
+            return "general"
 
-        # Check category mappings in order (more specific first)
+        # 1. Check explicit aliases (nested paths like security/redteam → redteam)
         for path_pattern, category in sorted(
-            config.category_mappings.items(),
+            config.category_aliases.items(),
             key=lambda x: len(x[0]),
             reverse=True
         ):
             if path_pattern in path_str:
                 return category
+
+        # 2. Auto-discover: first directory component = category
+        parts = Path(path_str).parts
+        if parts and len(parts) > 1:
+            return parts[0]
 
         return "general"
 
