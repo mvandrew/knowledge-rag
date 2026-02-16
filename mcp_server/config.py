@@ -32,15 +32,12 @@ class Config:
         ".md", ".txt", ".pdf", ".py", ".json"
     ])
 
-    # Category mappings based on path
-    category_mappings: Dict[str, str] = field(default_factory=lambda: {
+    # Category aliases for nested paths (e.g. security/redteam → redteam).
+    # Simple top-level directories are auto-discovered as categories.
+    category_aliases: Dict[str, str] = field(default_factory=lambda: {
         "security/redteam": "redteam",
         "security/blueteam": "blueteam",
         "security/ctf": "ctf",
-        "security": "security",
-        "logscale": "logscale",
-        "development": "development",
-        "general": "general",
     })
 
     # Keyword routing rules (deterministic routing before semantic search)
@@ -62,8 +59,32 @@ class Config:
             "writeup", "challenge"
         ],
         "development": [
-            "python", "typescript", "javascript", "api", "fastapi",
-            "django", "react", "nodejs"
+            "python", "javascript", "api", "fastapi",
+            "django", "nodejs", "pip", "venv"
+        ],
+        "laravel": [
+            "laravel", "eloquent", "artisan", "blade", "inertia",
+            "sanctum", "livewire", "filament", "pest", "pint"
+        ],
+        "react": [
+            "react", "jsx", "tsx", "hooks", "usestate", "useeffect",
+            "component", "props", "context", "reducer"
+        ],
+        "docker": [
+            "docker", "dockerfile", "compose", "container", "image",
+            "volume", "network", "healthcheck", "swarm"
+        ],
+        "typescript": [
+            "typescript", "tsconfig", "interface", "type", "generic",
+            "enum", "decorator", "strict", "biome", "vitest"
+        ],
+        "nextjs": [
+            "nextjs", "next.js", "app router", "server component",
+            "server action", "middleware", "rsc", "ssr", "ssg", "isr"
+        ],
+        "postgresql": [
+            "postgresql", "postgres", "mariadb", "mysql", "sql",
+            "migration", "index", "query", "join", "transaction"
         ],
         # Anti-Bot / WAF Bypass (2024-2025)
         "security": [
