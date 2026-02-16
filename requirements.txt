@@ -1,9 +1,12 @@
 # Knowledge RAG System - Python Dependencies
 # ==========================================
-# Requires Python 3.11 or 3.12 (NOT 3.13+ due to onnxruntime)
+# Requires Python 3.11, 3.12, or 3.13
 
 # Vector Database (uses new PersistentClient API)
-chromadb>=1.4.0
+chromadb>=1.0.8
+
+# ONNX Runtime (explicit pin for Python 3.13 wheel availability)
+onnxruntime>=1.20.0
 
 # PDF Parser (fast, maintains structure)
 pymupdf>=1.23.0
@@ -15,6 +18,7 @@ ollama>=0.6.0
 mcp>=1.0.0
 
 # BM25 for Hybrid Search (keyword + semantic)
+# TODO: rank-bm25 → bm25s migration
 rank-bm25>=0.2.2
 
 # ==========================================
@@ -26,6 +30,6 @@ rank-bm25>=0.2.2
 # 2. Install embedding model before first use:
 #    ollama pull nomic-embed-text
 #
-# 3. Python 3.13+ is NOT supported because chromadb
-#    depends on onnxruntime which has no 3.13 wheels
+# 3. Python 3.14+ is NOT yet supported due to
+#    unresolved ChromaDB compatibility issues
 # ==========================================
